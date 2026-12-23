@@ -53,6 +53,10 @@ es:['Busca cualquier película o serie','Tendencias','Películas','Series','Mi l
 const F={en:['Free','Free and legal sites. What you can watch depends on your country.'],ar:['مجانا','مواقع مجانية وقانونية. ما يمكنك مشاهدته يختلف حسب بلدك.'],fr:['Gratuit','Sites gratuits et légaux. Le catalogue dépend de votre pays.'],es:['Gratis','Sitios gratuitos y legales. El catálogo depende de tu país.']};
 const sites=[['Internet Archive','https://archive.org/details/feature_films'],['Blender Studio','https://studio.blender.org/films/'],['YouTube Movies','https://www.youtube.com/feed/storefront'],['Plex','https://watch.plex.tv'],['Tubi','https://tubitv.com'],['Pluto TV','https://pluto.tv'],['ARTE','https://www.arte.tv']];
 function free(){const g=$('#grid');g.innerHTML='';$('#msg').textContent=F[lang][1];sites.forEach(([n,u])=>{const a=el('a',n);a.href=u;a.target='_blank';a.rel='noopener';a.style.cssText='background:var(--card);border-radius:10px;padding:24px;font-weight:800;text-decoration:none';g.append(a)})}
+const H={en:['Watch here','Free open movies by Blender. Credit: Blender Foundation / Blender Studio.'],ar:['شاهد هنا','أفلام مفتوحة مجانية من Blender. المصدر: Blender Foundation / Blender Studio.'],fr:['Regarder ici','Films libres gratuits de Blender. Crédit : Blender Foundation / Blender Studio.'],es:['Ver aquí','Películas libres y gratuitas de Blender. Crédito: Blender Foundation / Blender Studio.']};
+const films=[['Sintel','2PcJe5aZqozRvH7MJ8BTmC'],['Big Buck Bunny','pAQiVCgv2CsLg79KKXUoMw'],['Tears of Steel','hs1zJY8mdr3iH2JNmxpeGV'],['Spring','8B5QmoLSS3mWJ4fmZZu3Ye'],['Sprite Fright','mziZQzmf95pGMSqk7BPZvi'],['Charge','1AKMruUNPJQQQ4bvtHYVZQ'],['Wing It!','pkDDcE7HiLU3UTGmRV1nJG'],['Cosmos Laundromat','wfW3bDTkUhQKRnEfT9Wpeq'],['Coffee Run','xymLD6rkpHNug3fzzMyhmZ'],['Glass Half','dnayqfMS4PAE9pSZ3kyVUb'],['Caminandes 2','x3QKwgFXGZQ7yvCTD2wHJA'],['Elephants Dream','rhMeBiBURa2KgsAfkC6kda']];
+function here(){const g=$('#grid');g.innerHTML='';$('#msg').textContent=H[lang][1];films.forEach(([n,id])=>{const b=el('button','▶ '+n);b.style.cssText='padding:28px 10px;font-weight:800';b.onclick=()=>play(n,id);g.append(b)})}
+function play(n,id){const box=$('#info');box.innerHTML='';const f=el('iframe');f.src='https://video.blender.org/videos/embed/'+id;f.title=n;f.allow='fullscreen';f.allowFullscreen=true;f.style.cssText='width:100%;aspect-ratio:16/9;border:0';box.append(el('h2',n),f);$('#save').hidden=true;$('#d').showModal()}
 const $=s=>document.querySelector(s);
 const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
 const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
@@ -67,13 +71,14 @@ function show(items){const g=$('#grid');g.innerHTML='';$('#msg').textContent=ite
 items.filter(m=>m.media_type!=='person').forEach(m=>{const name=m.title||m.name,b=el('button');b.className='item';b.append(img(m.poster_path,342,name),el('div',name));b.onclick=()=>open(m);g.append(b)})}
 async function load(){const id=++run,q=$('#q').value.trim();
 if(!q&&tab===5){free();return}
+if(!q&&tab===6){here();return}
 try{let items;
 if(q)items=(await api('/search/multi',{query:q})).results;
 else if(tab===4)items=list;
 else{const type=['','all','movie','tv'][tab];items=(await api(`/trending/${type}/week`)).results}
 if(id===run)show(items)}
 catch(e){if(id!==run)return;$('#grid').innerHTML='';$('#msg').textContent=t(12)}}
-async function open(m){cur={id:m.id,media_type:m.media_type||(m.title?'movie':'tv'),title:m.title||m.name,poster_path:m.poster_path,overview:m.overview};
+async function open(m){$('#save').hidden=false;cur={id:m.id,media_type:m.media_type||(m.title?'movie':'tv'),title:m.title||m.name,poster_path:m.poster_path,overview:m.overview};
 const box=$('#info');box.innerHTML='';box.append(el('h2',cur.title),el('p',cur.overview));label();$('#d').showModal();
 const mine=cur;
 try{const p=(await api(`/${cur.media_type}/${cur.id}/watch/providers`)).results[$('#cc').value];if(mine!==cur)return;
@@ -82,10 +87,11 @@ if(!any)box.append(el('p',t(9)))}catch(e){box.append(el('p',t(12)))}}
 function label(){$('#save').textContent=t(list.some(x=>x.id===cur.id&&x.media_type===cur.media_type)?11:10)}
 $('#save').onclick=()=>{const same=x=>x.id===cur.id&&x.media_type===cur.media_type;list=list.some(same)?list.filter(x=>!same(x)):[...list,cur];put('list',list);label();if(tab===4)load()};
 function apply(){document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';$('#lang').value=lang;$('#q').placeholder=t(0);$('#q').setAttribute('aria-label',t(0));
-const n=$('#tabs');n.innerHTML='';[1,2,3,4,5].forEach(i=>{const b=el('button',i===5?F[lang][0]:t(i));b.setAttribute('aria-pressed',i===tab);b.onclick=()=>{tab=i;$('#q').value='';apply()};n.append(b)});load()}
+const n=$('#tabs');n.innerHTML='';[6,1,2,3,4,5].forEach(i=>{const b=el('button',i===6?H[lang][0]:i===5?F[lang][0]:t(i));b.setAttribute('aria-pressed',i===tab);b.onclick=()=>{tab=i;$('#q').value='';apply()};n.append(b)});load()}
 $('#lang').onchange=e=>{lang=e.target.value;put('lang',lang);apply()};
 $('#cc').onchange=()=>put('cc',$('#cc').value);
 $('#q').oninput=()=>{clearTimeout(timer);timer=setTimeout(load,350)};
+$('#d').addEventListener('close',()=>$('#info').innerHTML='');
 $('#close').onclick=()=>$('#d').close();
 apply();
 </script>
