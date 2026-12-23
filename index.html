@@ -1,7 +1,8 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" translate="no">
 <head>
 <meta charset="utf-8">
+<meta name="google" content="notranslate">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Reelhouse: where to watch</title>
 <style>
@@ -42,30 +43,29 @@ a{color:inherit}
 <dialog id="d"><div id="info"></div><button id="save"></button> <button id="close">✕</button></dialog>
 <script>
 const T={
-en:['Search any movie or series','Trending','Movies','Series','My list','No results.','Stream','Rent','Buy','Not listed in this country.','Add to my list','Remove from my list','Could not load. Check your API key and connection.','Enter API key','Free'],
-ar:['ابحث عن أي فيلم أو مسلسل','الرائج','أفلام','مسلسلات','قائمتي','لا توجد نتائج.','اشتراك','استئجار','شراء','غير مدرج في هذا البلد.','أضف إلى قائمتي','احذف من قائمتي','تعذر التحميل. تحقق من مفتاح API والاتصال.','أدخل مفتاح API','مجاني'],
-fr:['Chercher un film ou une série','Tendances','Films','Séries','Ma liste','Aucun résultat.','Abonnement','Location','Achat','Non répertorié dans ce pays.','Ajouter à ma liste','Retirer de ma liste','Chargement impossible. Vérifiez la clé API et la connexion.','Saisir la clé API','Gratuit'],
-es:['Busca cualquier película o serie','Tendencias','Películas','Series','Mi lista','Sin resultados.','Suscripción','Alquiler','Compra','No figura en este país.','Añadir a mi lista','Quitar de mi lista','No se pudo cargar. Revisa la clave API y la conexión.','Introducir clave API','Gratis']};
+en:['Search any movie or series','Trending','Movies','Series','My list','No results.','Stream','Rent','Buy','Not listed in this country.','Add to my list','Remove from my list','Could not load. Check your connection.','Enter API key','Free'],
+ar:['ابحث عن أي فيلم أو مسلسل','الرائج','أفلام','مسلسلات','قائمتي','لا توجد نتائج.','اشتراك','استئجار','شراء','غير مدرج في هذا البلد.','أضف إلى قائمتي','احذف من قائمتي','تعذر التحميل. تحقق من الاتصال.','أدخل مفتاح API','مجاني'],
+fr:['Chercher un film ou une série','Tendances','Films','Séries','Ma liste','Aucun résultat.','Abonnement','Location','Achat','Non répertorié dans ce pays.','Ajouter à ma liste','Retirer de ma liste','Chargement impossible. Vérifiez la connexion.','Saisir la clé API','Gratuit'],
+es:['Busca cualquier película o serie','Tendencias','Películas','Series','Mi lista','Sin resultados.','Suscripción','Alquiler','Compra','No figura en este país.','Añadir a mi lista','Quitar de mi lista','No se pudo cargar. Revisa la conexión.','Introducir clave API','Gratis']};
 const $=s=>document.querySelector(s);
 const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
 const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-let lang=get('lang','en'),key=get('key',''),list=get('list',[]),tab=1,cur,run=0,timer;
+let lang=get('lang','en'),list=get('list',[]),tab=1,cur,run=0,timer;
 const t=i=>T[lang][i];
 const el=(tag,text)=>{const e=document.createElement(tag);if(text)e.textContent=text;return e};
 const img=(path,w,alt,cls)=>{if(!path){const e=el('div');e.className='ph';return e}const e=el('img');e.src=`https://image.tmdb.org/t/p/w${w}${path}`;e.alt=alt;e.loading='lazy';if(cls)e.className=cls;return e};
-async function api(path,params={}){const r=await fetch(`https://api.themoviedb.org/3${path}?`+new URLSearchParams({api_key:key,language:lang,...params}));if(!r.ok)throw r;return r.json()}
+async function api(path,params={}){const r=await fetch('https://reelhouse-api.ryadnb41.workers.dev'+path+'?'+new URLSearchParams({language:lang,...params}));if(!r.ok)throw r;return r.json()}
 ['US','GB','CA','FR','ES','DE','SA','AE','EG','DZ','MA','TN'].forEach(c=>$('#cc').add(new Option(c,c)));
-$('#cc').value=get('cc','US');
+$('#cc').value=get('cc','DZ');
 function show(items){const g=$('#grid');g.innerHTML='';$('#msg').textContent=items.length?'':t(5);
 items.filter(m=>m.media_type!=='person').forEach(m=>{const name=m.title||m.name,b=el('button');b.className='item';b.append(img(m.poster_path,342,name),el('div',name));b.onclick=()=>open(m);g.append(b)})}
 async function load(){const id=++run,q=$('#q').value.trim();
-if(!key){$('#msg').textContent='';const b=el('button',t(13));b.onclick=()=>{key=(prompt('TMDB API key (v3)')||'').trim();put('key',key);load()};$('#msg').append(b);return}
 try{let items;
 if(q)items=(await api('/search/multi',{query:q})).results;
 else if(tab===4)items=list;
 else{const type=['','all','movie','tv'][tab];items=(await api(`/trending/${type}/week`)).results}
 if(id===run)show(items)}
-catch(e){if(id!==run)return;$('#grid').innerHTML='';$('#msg').textContent=t(12);if(e.status===401){key='';put('key','')}}}
+catch(e){if(id!==run)return;$('#grid').innerHTML='';$('#msg').textContent=t(12)}}
 async function open(m){cur={id:m.id,media_type:m.media_type||(m.title?'movie':'tv'),title:m.title||m.name,poster_path:m.poster_path,overview:m.overview};
 const box=$('#info');box.innerHTML='';box.append(el('h2',cur.title),el('p',cur.overview));label();$('#d').showModal();
 const mine=cur;
