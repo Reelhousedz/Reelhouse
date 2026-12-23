@@ -47,6 +47,9 @@ en:['Search any movie or series','Trending','Movies','Series','My list','No resu
 ar:['ابحث عن أي فيلم أو مسلسل','الرائج','أفلام','مسلسلات','قائمتي','لا توجد نتائج.','اشتراك','استئجار','شراء','غير مدرج في هذا البلد.','أضف إلى قائمتي','احذف من قائمتي','تعذر التحميل. تحقق من الاتصال.','أدخل مفتاح API','مجاني'],
 fr:['Chercher un film ou une série','Tendances','Films','Séries','Ma liste','Aucun résultat.','Abonnement','Location','Achat','Non répertorié dans ce pays.','Ajouter à ma liste','Retirer de ma liste','Chargement impossible. Vérifiez la connexion.','Saisir la clé API','Gratuit'],
 es:['Busca cualquier película o serie','Tendencias','Películas','Series','Mi lista','Sin resultados.','Suscripción','Alquiler','Compra','No figura en este país.','Añadir a mi lista','Quitar de mi lista','No se pudo cargar. Revisa la conexión.','Introducir clave API','Gratis']};
+const F={en:['Free','Free and legal sites. What you can watch depends on your country.'],ar:['مجانا','مواقع مجانية وقانونية. ما يمكنك مشاهدته يختلف حسب بلدك.'],fr:['Gratuit','Sites gratuits et légaux. Le catalogue dépend de votre pays.'],es:['Gratis','Sitios gratuitos y legales. El catálogo depende de tu país.']};
+const sites=[['Internet Archive','https://archive.org/details/feature_films'],['Blender Studio','https://studio.blender.org/films/'],['YouTube Movies','https://www.youtube.com/feed/storefront'],['Plex','https://watch.plex.tv'],['Tubi','https://tubitv.com'],['Pluto TV','https://pluto.tv'],['ARTE','https://www.arte.tv']];
+function free(){const g=$('#grid');g.innerHTML='';$('#msg').textContent=F[lang][1];sites.forEach(([n,u])=>{const a=el('a',n);a.href=u;a.target='_blank';a.rel='noopener';a.style.cssText='background:var(--card);border-radius:10px;padding:24px;font-weight:800;text-decoration:none';g.append(a)})}
 const $=s=>document.querySelector(s);
 const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
 const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
@@ -60,6 +63,7 @@ $('#cc').value=get('cc','DZ');
 function show(items){const g=$('#grid');g.innerHTML='';$('#msg').textContent=items.length?'':t(5);
 items.filter(m=>m.media_type!=='person').forEach(m=>{const name=m.title||m.name,b=el('button');b.className='item';b.append(img(m.poster_path,342,name),el('div',name));b.onclick=()=>open(m);g.append(b)})}
 async function load(){const id=++run,q=$('#q').value.trim();
+if(!q&&tab===5){free();return}
 try{let items;
 if(q)items=(await api('/search/multi',{query:q})).results;
 else if(tab===4)items=list;
@@ -70,12 +74,12 @@ async function open(m){cur={id:m.id,media_type:m.media_type||(m.title?'movie':'t
 const box=$('#info');box.innerHTML='';box.append(el('h2',cur.title),el('p',cur.overview));label();$('#d').showModal();
 const mine=cur;
 try{const p=(await api(`/${cur.media_type}/${cur.id}/watch/providers`)).results[$('#cc').value];if(mine!==cur)return;
-let any=false;[['flatrate',6],['free',14],['rent',7],['buy',8]].forEach(([k,i])=>{if(!p?.[k])return;any=true;const r=el('div');r.className='row';r.append(el('strong',t(i)));p[k].forEach(x=>{const a=el('a');a.href=p.link;a.target='_blank';a.rel='noopener';a.title=x.provider_name;a.append(img(x.logo_path,92,x.provider_name,'prov'));r.append(a)});box.append(r)});
+let any=false;[['flatrate',6],['free',14],['ads',14],['rent',7],['buy',8]].forEach(([k,i])=>{if(!p?.[k])return;any=true;const r=el('div');r.className='row';r.append(el('strong',t(i)));p[k].forEach(x=>{const a=el('a');a.href=p.link;a.target='_blank';a.rel='noopener';a.title=x.provider_name;a.append(img(x.logo_path,92,x.provider_name,'prov'));r.append(a)});box.append(r)});
 if(!any)box.append(el('p',t(9)))}catch(e){box.append(el('p',t(12)))}}
 function label(){$('#save').textContent=t(list.some(x=>x.id===cur.id&&x.media_type===cur.media_type)?11:10)}
 $('#save').onclick=()=>{const same=x=>x.id===cur.id&&x.media_type===cur.media_type;list=list.some(same)?list.filter(x=>!same(x)):[...list,cur];put('list',list);label();if(tab===4)load()};
 function apply(){document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';$('#lang').value=lang;$('#q').placeholder=t(0);$('#q').setAttribute('aria-label',t(0));
-const n=$('#tabs');n.innerHTML='';[1,2,3,4].forEach(i=>{const b=el('button',t(i));b.setAttribute('aria-pressed',i===tab);b.onclick=()=>{tab=i;$('#q').value='';apply()};n.append(b)});load()}
+const n=$('#tabs');n.innerHTML='';[1,2,3,4,5].forEach(i=>{const b=el('button',i===5?F[lang][0]:t(i));b.setAttribute('aria-pressed',i===tab);b.onclick=()=>{tab=i;$('#q').value='';apply()};n.append(b)});load()}
 $('#lang').onchange=e=>{lang=e.target.value;put('lang',lang);apply()};
 $('#cc').onchange=()=>put('cc',$('#cc').value);
 $('#q').oninput=()=>{clearTimeout(timer);timer=setTimeout(load,350)};
