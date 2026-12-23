@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reelhouse: where to watch</title>
+<style>
+:root{--bg:#eef0f8;--ink:#171a3d;--card:#fff;--blue:#2b35b5;--sun:#ffd23f;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#10122b;--ink:#eceefe;--card:#1c1f45;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+header{background:var(--blue);color:#fff;padding:16px}
+.wrap{max-width:1100px;margin:auto}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+input,select,button{font:inherit;padding:9px 12px;border-radius:8px;border:1px solid #8888;background:var(--card);color:var(--ink);cursor:pointer}
+#q{flex:1;min-width:200px}
+button[aria-pressed=true]{background:var(--sun);color:#171a3d}
+main{padding:0 16px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:14px}
+.item{padding:0;border:0;background:none;text-align:start}
+.item img,.ph{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:10px;background:var(--card);display:block}
+dialog{width:92%;max-width:520px;border:0;border-radius:14px;background:var(--card);color:var(--ink)}
+dialog::backdrop{background:#000a}
+.prov{width:48px;height:48px;border-radius:10px}
+footer{padding:30px 16px;font-size:.85rem}
+a{color:inherit}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<div class="row"><strong style="font-size:1.4rem;color:var(--sun)">Reelhouse</strong>
+<select id="lang" aria-label="Language"><option value="en">English</option><option value="ar">العربية</option><option value="fr">Français</option><option value="es">Español</option></select>
+<select id="cc" aria-label="Country"></select></div>
+<div class="row"><input id="q" type="search"></div>
+</div></header>
+<main class="wrap">
+<div class="row" id="tabs"></div>
+<p id="msg" aria-live="polite"></p>
+<div id="grid"></div>
+</main>
+<footer class="wrap">This product uses the TMDB API but is not endorsed or certified by <a href="https://www.themoviedb.org">TMDB</a>. Streaming availability data by <a href="https://www.justwatch.com">JustWatch</a>.</footer>
+<dialog id="d"><div id="info"></div><button id="save"></button> <button id="close">✕</button></dialog>
+<script>
+const T={
+en:['Search any movie or series','Trending','Movies','Series','My list','No results.','Stream','Rent','Buy','Not listed in this country.','Add to my list','Remove from my list','Could not load. Check your API key and connection.','Enter API key','Free'],
+ar:['ابحث عن أي فيلم أو مسلسل','الرائج','أفلام','مسلسلات','قائمتي','لا توجد نتائج.','اشتراك','استئجار','شراء','غير مدرج في هذا البلد.','أضف إلى قائمتي','احذف من قائمتي','تعذر التحميل. تحقق من مفتاح API والاتصال.','أدخل مفتاح API','مجاني'],
+fr:['Chercher un film ou une série','Tendances','Films','Séries','Ma liste','Aucun résultat.','Abonnement','Location','Achat','Non répertorié dans ce pays.','Ajouter à ma liste','Retirer de ma liste','Chargement impossible. Vérifiez la clé API et la connexion.','Saisir la clé API','Gratuit'],
+es:['Busca cualquier película o serie','Tendencias','Películas','Series','Mi lista','Sin resultados.','Suscripción','Alquiler','Compra','No figura en este país.','Añadir a mi lista','Quitar de mi lista','No se pudo cargar. Revisa la clave API y la conexión.','Introducir clave API','Gratis']};
+const $=s=>document.querySelector(s);
+const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let lang=get('lang','en'),key=get('key',''),list=get('list',[]),tab=1,cur,run=0,timer;
+const t=i=>T[lang][i];
+const el=(tag,text)=>{const e=document.createElement(tag);if(text)e.textContent=text;return e};
+const img=(path,w,alt,cls)=>{if(!path){const e=el('div');e.className='ph';return e}const e=el('img');e.src=`https://image.tmdb.org/t/p/w${w}${path}`;e.alt=alt;e.loading='lazy';if(cls)e.className=cls;return e};
+async function api(path,params={}){const r=await fetch(`https://api.themoviedb.org/3${path}?`+new URLSearchParams({api_key:key,language:lang,...params}));if(!r.ok)throw r;return r.json()}
+['US','GB','CA','FR','ES','DE','SA','AE','EG','DZ','MA','TN'].forEach(c=>$('#cc').add(new Option(c,c)));
+$('#cc').value=get('cc','US');
+function show(items){const g=$('#grid');g.innerHTML='';$('#msg').textContent=items.length?'':t(5);
+items.filter(m=>m.media_type!=='person').forEach(m=>{const name=m.title||m.name,b=el('button');b.className='item';b.append(img(m.poster_path,342,name),el('div',name));b.onclick=()=>open(m);g.append(b)})}
+async function load(){const id=++run,q=$('#q').value.trim();
+if(!key){$('#msg').textContent='';const b=el('button',t(13));b.onclick=()=>{key=(prompt('TMDB API key (v3)')||'').trim();put('key',key);load()};$('#msg').append(b);return}
+try{let items;
+if(q)items=(await api('/search/multi',{query:q})).results;
+else if(tab===4)items=list;
+else{const type=['','all','movie','tv'][tab];items=(await api(`/trending/${type}/week`)).results}
+if(id===run)show(items)}
+catch(e){if(id!==run)return;$('#grid').innerHTML='';$('#msg').textContent=t(12);if(e.status===401){key='';put('key','')}}}
+async function open(m){cur={id:m.id,media_type:m.media_type||(m.title?'movie':'tv'),title:m.title||m.name,poster_path:m.poster_path,overview:m.overview};
+const box=$('#info');box.innerHTML='';box.append(el('h2',cur.title),el('p',cur.overview));label();$('#d').showModal();
+const mine=cur;
+try{const p=(await api(`/${cur.media_type}/${cur.id}/watch/providers`)).results[$('#cc').value];if(mine!==cur)return;
+let any=false;[['flatrate',6],['free',14],['rent',7],['buy',8]].forEach(([k,i])=>{if(!p?.[k])return;any=true;const r=el('div');r.className='row';r.append(el('strong',t(i)));p[k].forEach(x=>{const a=el('a');a.href=p.link;a.target='_blank';a.rel='noopener';a.title=x.provider_name;a.append(img(x.logo_path,92,x.provider_name,'prov'));r.append(a)});box.append(r)});
+if(!any)box.append(el('p',t(9)))}catch(e){box.append(el('p',t(12)))}}
+function label(){$('#save').textContent=t(list.some(x=>x.id===cur.id&&x.media_type===cur.media_type)?11:10)}
+$('#save').onclick=()=>{const same=x=>x.id===cur.id&&x.media_type===cur.media_type;list=list.some(same)?list.filter(x=>!same(x)):[...list,cur];put('list',list);label();if(tab===4)load()};
+function apply(){document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';$('#lang').value=lang;$('#q').placeholder=t(0);$('#q').setAttribute('aria-label',t(0));
+const n=$('#tabs');n.innerHTML='';[1,2,3,4].forEach(i=>{const b=el('button',t(i));b.setAttribute('aria-pressed',i===tab);b.onclick=()=>{tab=i;$('#q').value='';apply()};n.append(b)});load()}
+$('#lang').onchange=e=>{lang=e.target.value;put('lang',lang);apply()};
+$('#cc').onchange=()=>put('cc',$('#cc').value);
+$('#q').oninput=()=>{clearTimeout(timer);timer=setTimeout(load,350)};
+$('#close').onclick=()=>$('#d').close();
+apply();
+</script>
+</body>
+</html>
