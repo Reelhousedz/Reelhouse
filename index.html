@@ -69,7 +69,7 @@ async function api(path,params={}){const r=await fetch('https://reelhouse-api.ry
 ['US','GB','CA','FR','ES','DE','SA','AE','EG','DZ','MA','TN'].forEach(c=>$('#cc').add(new Option(c,c)));
 $('#cc').value=get('cc','DZ');
 function show(items){const g=$('#grid');g.innerHTML='';$('#msg').textContent=items.length?'':t(5);
-items.filter(m=>m.media_type!=='person').forEach(m=>{const name=m.title||m.name,b=el('button');b.className='item';b.append(img(m.poster_path,342,name),el('div',name));b.onclick=()=>open(m);g.append(b)})}
+items.filter(m=>m.media_type!=='person').forEach(m=>{const name=m.title||m.name,b=el('button');b.className='item';b.append(img(m.poster_path,342,name),el('div',name));b.onclick=()=>showTitle(m);g.append(b)})}
 async function load(){const id=++run,q=$('#q').value.trim();
 if(!q&&tab===5){free();return}
 if(!q&&tab===6){here();return}
@@ -79,7 +79,7 @@ else if(tab===4)items=list;
 else{const type=['','all','movie','tv'][tab];items=(await api(`/trending/${type}/week`)).results}
 if(id===run)show(items)}
 catch(e){if(id!==run)return;$('#grid').innerHTML='';$('#msg').textContent=t(12)}}
-async function open(m){$('#save').hidden=false;cur={id:m.id,media_type:m.media_type||(m.title?'movie':'tv'),title:m.title||m.name,poster_path:m.poster_path,overview:m.overview};
+async function showTitle(m){$('#save').hidden=false;cur={id:m.id,media_type:m.media_type||(m.title?'movie':'tv'),title:m.title||m.name,poster_path:m.poster_path,overview:m.overview};
 const box=$('#info');box.innerHTML='';box.append(el('h2',cur.title),el('p',cur.overview));label();$('#d').showModal();
 const mine=cur;
 try{const p=(await api(`/${cur.media_type}/${cur.id}/watch/providers`)).results[$('#cc').value];if(mine!==cur)return;
