@@ -34,7 +34,8 @@ a{color:inherit}
 <header><div class="wrap">
 <div class="row"><strong style="font-size:1.4rem;color:var(--sun)">Reelhouse</strong>
 <select id="lang" aria-label="Language"><option value="en">English</option><option value="ar">العربية</option><option value="fr">Français</option><option value="es">Español</option></select>
-<select id="cc" aria-label="Country"></select></div>
+<select id="cc" aria-label="Country"></select>
+<button id="auth" hidden></button></div>
 <div class="row"><input id="q" type="search"></div>
 </div></header>
 <main class="wrap">
@@ -42,7 +43,7 @@ a{color:inherit}
 <p id="msg" aria-live="polite"></p>
 <div id="grid"></div>
 </main>
-<footer class="wrap">This product uses the TMDB API but is not endorsed or certified by <a href="https://www.themoviedb.org">TMDB</a>. Streaming availability data by <a href="https://www.justwatch.com">JustWatch</a>.</footer>
+<footer class="wrap"><p id="privacy"></p>This product uses the TMDB API but is not endorsed or certified by <a href="https://www.themoviedb.org">TMDB</a>. Streaming availability data by <a href="https://www.justwatch.com">JustWatch</a>.</footer>
 <dialog id="d"><div id="info"></div><button id="save"></button> <button id="close">✕</button></dialog>
 <script>
 const T={
@@ -85,8 +86,23 @@ try{const p=(await api(`/${cur.media_type}/${cur.id}/watch/providers`)).results[
 let any=false;[['flatrate',6],['free',14],['ads',14],['rent',7],['buy',8]].forEach(([k,i])=>{if(!p?.[k])return;any=true;const r=el('div');r.className='row';r.append(el('strong',t(i)));p[k].forEach(x=>{const a=el('a');a.href=p.link;a.target='_blank';a.rel='noopener';a.title=x.provider_name;a.append(img(x.logo_path,92,x.provider_name,'prov'));r.append(a)});box.append(r)});
 if(!any)box.append(el('p',t(9)))}catch(e){box.append(el('p',t(12)))}}
 function label(){$('#save').textContent=t(list.some(x=>x.id===cur.id&&x.media_type===cur.media_type)?11:10)}
-$('#save').onclick=()=>{const same=x=>x.id===cur.id&&x.media_type===cur.media_type;list=list.some(same)?list.filter(x=>!same(x)):[...list,cur];put('list',list);label();if(tab===4)load()};
-function apply(){document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';$('#lang').value=lang;$('#q').placeholder=t(0);$('#q').setAttribute('aria-label',t(0));
+$('#save').onclick=()=>{const same=x=>x.id===cur.id&&x.media_type===cur.media_type;list=list.some(same)?list.filter(x=>!same(x)):[...list,cur];put('list',list);sync();label();if(tab===4)load()};
+const A={en:['Sign in with Google','Sign out','Sign-in failed. Open the site in Chrome and try again.','If you sign in, we store your account ID and your list.'],ar:['الدخول بـ Google','خروج','فشل الدخول. افتح الموقع في Chrome وحاول مجددا.','عند تسجيل الدخول نحفظ معرّف حسابك وقائمتك.'],fr:['Connexion Google','Déconnexion','Connexion impossible. Ouvrez le site dans Chrome.','Si vous vous connectez, nous enregistrons l’identifiant du compte et votre liste.'],es:['Entrar con Google','Salir','No se pudo entrar. Abre el sitio en Chrome.','Si inicias sesión, guardamos el ID de tu cuenta y tu lista.']};
+let user=null,ready=false,fb=null;
+function authLabel(){$('#auth').textContent=A[lang][user?1:0];$('#privacy').textContent=A[lang][3]}
+async function sync(){if(!ready||!user)return;try{await fb.setDoc(fb.doc(fb.db,'users',user.uid),{list:JSON.parse(JSON.stringify(list))})}catch(e){console.error(e)}}
+async function startAuth(){const u='https://www.gstatic.com/firebasejs/10.12.2/firebase-';
+const[a,au,fs]=await Promise.all([import(u+'app.js'),import(u+'auth.js'),import(u+'firestore.js')]);
+const app=a.initializeApp({apiKey:'AIzaSyD42-Ka7lzNO9lZRdHjODMwC0bdM6HtxXI',authDomain:'reelhouse-5dcd2.firebaseapp.com',projectId:'reelhouse-5dcd2',appId:'1:1093786093083:web:3685871e6a5ba8d1535abe'});
+const auth=au.getAuth(app);fb={db:fs.getFirestore(app),doc:fs.doc,setDoc:fs.setDoc};
+$('#auth').hidden=false;
+$('#auth').onclick=async()=>{try{if(user)await au.signOut(auth);else await au.signInWithPopup(auth,new au.GoogleAuthProvider())}catch(e){alert(A[lang][2]+' ('+e.code+')')}};
+au.onAuthStateChanged(auth,async x=>{user=x;ready=false;authLabel();
+if(!x){if(get('owner','')){list=[];put('list',list);put('owner','');if(tab===4)load()}return}
+try{const d=await fs.getDoc(fs.doc(fb.db,'users',x.uid));let cloud=d.exists()?d.data().list||[]:[];
+if(get('owner','')!==x.uid){list.forEach(m=>{if(!cloud.some(c=>c.id===m.id&&c.media_type===m.media_type))cloud.push(m)})}else if(!d.exists())cloud=list;
+list=cloud;put('list',list);put('owner',x.uid);ready=true;await sync();if(tab===4)load()}catch(e){console.error(e)}})}
+function apply(){document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';$('#lang').value=lang;$('#q').placeholder=t(0);authLabel();$('#q').setAttribute('aria-label',t(0));
 const n=$('#tabs');n.innerHTML='';[6,1,2,3,4,5].forEach(i=>{const b=el('button',i===6?H[lang][0]:i===5?F[lang][0]:t(i));b.setAttribute('aria-pressed',i===tab);b.onclick=()=>{tab=i;$('#q').value='';apply()};n.append(b)});load()}
 $('#lang').onchange=e=>{lang=e.target.value;put('lang',lang);apply()};
 $('#cc').onchange=()=>put('cc',$('#cc').value);
@@ -94,6 +110,7 @@ $('#q').oninput=()=>{clearTimeout(timer);timer=setTimeout(load,350)};
 $('#d').addEventListener('close',()=>$('#info').innerHTML='');
 $('#close').onclick=()=>$('#d').close();
 apply();
+startAuth().catch(e=>console.error(e));
 </script>
 </body>
 </html>
